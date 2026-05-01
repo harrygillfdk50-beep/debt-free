@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DebtFree — Payoff Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Lato:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+
+/* ═══════════════════════════════════════
+   COLOUR SYSTEM
+═══════════════════════════════════════ */
+:root {
+  --bg:       #1A1200;
+  --card:     #FFFDF7;
+  --card2:    #FFF5DC;
+  --border:   #E8D5A3;
+  --gold:     #C9A84C;
+  --gold-lt:  #F0DC9A;
+  --gold-dk:  #9A7230;
+  --rose:     #D4899A;
+  --rose-dk:  #B06070;
+  --blush:    #F5E6E8;
+  --text:     #2C2C2C;
+  --text-off: #6B6B6B;
+  --muted:    #9A9A9A;
+  --success:  #5A9E7C;
+  --warn:     #D4933A;
+  --danger:   #C0535A;
+  --radius:   16px;
+  --radius-sm:10px;
+  --shadow:   0 8px 40px rgba(0,0,0,.45);
+  --shadow-sm:0 4px 20px rgba(0,0,0,.3);
+}
+
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 160% 45% at -5% 35%, rgba(201,168,76,.28) 0%, transparent 65%),
+    radial-gradient(ellipse 110% 40% at 105% 15%, rgba(240,220,154,.18) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 30% at 55% 50%, rgba(201,168,76,.1) 0%, transparent 55%),
+    radial-gradient(ellipse 130% 35% at 10% 95%, rgba(154,114,48,.32) 0%, transparent 65%),
+    radial-gradient(ellipse 100% 40% at 95% 90%, rgba(240,220,154,.14) 0%, transparent 60%);
+  background-size: cover;
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: 'Lato', 'Segoe UI', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ═══════════════════════════════════════
+   ANIMATED WAVE CANVAS
+═══════════════════════════════════════ */
+#wave-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+.nav {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  padding: 14px 22px 14px 0;
+  border-right: 1px solid var(--border);
+  margin-right: 16px;
+  white-space: nowrap;
+  color: var(--gold-dk);
+}
+
+.logo span {
+  color: var(--gold);
+}
+
+.nav-tab {
+  padding: 17px 15px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color .2s, border-color .2s;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.nav-tab:hover  { color: var(--text-off); }
+.nav-tab.active { color: var(--gold-dk); border-bottom-color: var(--gold); }
+
+/* ═══════════════════════════════════════
+   PAGES
+═══════════════════════════════════════ */
+.page {
+  display: none;
+  padding: 32px 24px;
+  max-width: 1080px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+.page.active { display: block; }
+
+/* ═══════════════════════════════════════
+   TYPOGRAPHY
+═══════════════════════════════════════ */
+h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+  letter-spacing: .2px;
+}
+
+h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+h3 {
+  font-family: 'Lato', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-dk);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: var(--text-off);
+  margin-bottom: 28px;
+  line-height: 1.7;
+}
+
+/* ═══════════════════════════════════════
+   CARDS
+═══════════════════════════════════════ */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* gold rule divider */
+.gold-rule {
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--gold), transparent);
+  margin: 24px 0;
+}
+
+/* ═══════════════════════════════════════
+   HERO
+═══════════════════════════════════════ */
+.hero {
+  padding: 48px 24px;
+}
+
+.hero-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--gold);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 52px 48px 44px;
+  text-align: center;
+}
+
+@media(max-width:560px) {
+  .hero-inner { padding: 36px 24px 32px; }
+  .hero-title  { font-size: 30px; }
+}
+
+.hero-eyebrow {
+  font-family: 'Lato', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 20px;
+}
+
+.hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+  margin-bottom: 28px;
+  letter-spacing: -.3px;
+}
+
+.hero-title em {
+  color: var(--gold-dk);
+  font-style: italic;
+}
+
+.hero-quote {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 17px;
+  color: var(--text-off);
+  line-height: 1.8;
+  margin-bottom: 10px;
+}
+
+.hero-sub {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-bottom: 36px;
+}
+
+.hero-btn {
+  display: inline-block;
+  background: var(--gold-dk);
+  color: #fff;
+  font-family: 'Lato', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  padding: 15px 40px;
+  border-radius: 99px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(154,114,48,.35);
+  transition: all .25s;
+}
+
+.hero-btn:hover {
+  background: var(--gold);
+  box-shadow: 0 6px 28px rgba(154,114,48,.45);
+  transform: translateY(-1px);
+}
+
+.hero-returning {
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ═══════════════════════════════════════
+   PROGRESS REPORT
+═══════════════════════════════════════ */
+.progress-wrap {
+  max-width: 640px;
+  margin: 0 auto 56px;
+  padding: 0 24px;
+}
+
+.progress-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 36px 40px;
+}
+
+.progress-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+/* Debt selector */
+.prog-select-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.prog-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 30px 9px 13px;
+  font-family: 'Lato', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-dk);
+  cursor: pointer;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.prog-select:hover,
+.prog-select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(201,168,76,.12);
+}
+
+.prog-select-wrap::after {
+  content: '';
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--gold-dk);
+  pointer-events: none;
+}
+
+.prog-pct-label {
+  font-family: 'Playfair Display', serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--gold-dk);
+}
+
+.prog-bar-track {
+  height: 10px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+
+.prog-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dk), var(--gold), var(--gold-lt));
+  border-radius: 99px;
+  width: 0%;
+  transition: width 1.2s cubic-bezier(.4,0,.2,1);
+}
+
+.prog-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.prog-stat {
+  text-align: center;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 8px;
+}
+
+.prog-stat-value {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--gold-dk);
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+
+.prog-stat-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .9px;
+  color: var(--muted);
+}
+
+.prog-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0 0 22px;
+}
+
+.debt-row { margin-bottom: 18px; }
+.debt-row:last-child { margin-bottom: 0; }
+
+.debt-row-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 7px;
+}
+
+.debt-row-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.debt-row-meta { font-size: 12px; color: var(--text-off); }
+
+.debt-bar-track {
+  height: 7px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.debt-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 1.2s cubic-bezier(.4,0,.2,1);
+}
+
+/* Empty state */
+.prog-empty { text-align: center; padding: 8px 0 4px; }
+.prog-empty-icon { margin-bottom: 18px; }
+.prog-empty-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 19px;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.prog-empty-sub { font-size: 13px; color: var(--muted); line-height: 1.8; }
+
+@media(max-width:560px) {
+  .prog-stats    { grid-template-columns: repeat(2, 1fr); }
+  .progress-card { padding: 28px 20px; }
+  .progress-wrap { padding: 0 16px; }
+}
+
+/* ═══════════════════════════════════════
+   SETUP PAGE
+═══════════════════════════════════════ */
+.setup-wrap {
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.setup-page-header {
+  text-align: center;
+  margin-bottom: 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--gold);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 36px 40px 32px;
+}
+
+.setup-page-header .setup-eyebrow {
+  font-family: 'Lato', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 12px;
+}
+
+.setup-page-header h1 {
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.setup-page-header .subtitle {
+  color: var(--text-off);
+  margin-bottom: 0;
+}
+
+.setup-section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.setup-section-head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.setup-section-icon {
+  width: 40px;
+  height: 40px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.setup-section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.setup-section-sub { font-size: 12px; color: var(--muted); }
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.field-row:last-child { margin-bottom: 0; }
+.field-solo { margin-bottom: 16px; }
+.field-solo:last-child { margin-bottom: 0; }
+
+.field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .9px;
+  color: var(--gold-dk);
+  margin-bottom: 7px;
+}
+
+.field-input {
+  width: 100%;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  font-family: 'Lato', sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.field-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(201,168,76,.12);
+}
+
+.field-input::placeholder { color: var(--muted); }
+
+.input-wrap { position: relative; }
+
+.input-prefix {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-dk);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.input-suffix {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-dk);
+  pointer-events: none;
+}
+
+.field-input-pre  { padding-left: 28px; }
+.field-input-suf  { padding-right: 30px; }
+
+/* Available calc banner */
+.setup-calc {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(90,158,124,.08);
+  border: 1px solid rgba(90,158,124,.3);
+  border-radius: var(--radius-sm);
+  padding: 11px 16px;
+  margin-top: 4px;
+}
+
+.setup-calc.negative {
+  background: rgba(192,83,90,.08);
+  border-color: rgba(192,83,90,.3);
+}
+
+.setup-calc-label { font-size: 13px; color: var(--text-off); }
+
+.setup-calc-amt {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--success);
+}
+
+.setup-calc.negative .setup-calc-amt { color: var(--danger); }
+
+/* Stepper */
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.stepper-btn {
+  width: 44px;
+  background: var(--card2);
+  border: none;
+  font-size: 22px;
+  font-weight: 300;
+  color: var(--gold-dk);
+  cursor: pointer;
+  transition: background .15s;
+  line-height: 1;
+  padding: 0;
+}
+
+.stepper-btn:hover { background: var(--border); }
+
+.stepper-val {
+  min-width: 58px;
+  text-align: center;
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  padding: 8px 10px;
+}
+
+/* Debt type pills */
+.pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pill-check {
+  display: inline-flex;
+  align-items: center;
+  background: var(--card2);
+  border: 1.5px solid var(--border);
+  border-radius: 99px;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-off);
+  cursor: pointer;
+  transition: all .18s;
+  user-select: none;
+}
+
+.pill-check:hover { border-color: var(--gold-lt); color: var(--text); }
+.pill-check input { display: none; }
+
+.pill-check.on {
+  background: var(--gold-dk);
+  border-color: var(--gold-dk);
+  color: #fff;
+}
+
+/* Payoff method toggle */
+.method-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+/* Other debt text input */
+.other-debt-input {
+  margin-top: 10px;
+  display: none;
+}
+
+.other-debt-input.visible { display: block; }
+
+.method-opt {
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: all .2s;
+}
+
+.method-opt:hover { border-color: var(--gold-lt); }
+
+.method-opt.active {
+  border-color: var(--gold);
+  background: rgba(201,168,76,.06);
+}
+
+.method-opt-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+
+.method-opt.active .method-opt-title { color: var(--gold-dk); }
+.method-opt-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+/* Save row */
+.setup-save-row { text-align: center; padding: 10px 0 52px; }
+.setup-save-note { font-size: 12px; color: var(--muted); margin-top: 14px; }
+
+/* ═══════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════ */
+.dash-layout { display: flex; gap: 22px; align-items: flex-start; }
+.dash-main   { flex: 1; min-width: 0; }
+
+.dash-income-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.dash-income-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 22px;
+}
+
+.dash-income-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+
+.dash-income-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.dash-stat-pair { display: flex; gap: 20px; }
+
+.dash-stat-item { text-align: right; }
+
+.dash-stat-val {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+
+.dash-stat-val.gold   { color: var(--gold-dk); }
+.dash-stat-val.danger { color: var(--danger); }
+
+.dash-stat-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .9px;
+  color: var(--muted);
+}
+
+/* Donut chart */
+.donut-section {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+
+.donut-wrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 180px;
+  height: 180px;
+}
+
+.donut-svg { width: 100%; height: 100%; display: block; }
+
+.dseg { transition: stroke-dasharray .5s cubic-bezier(.4,0,.2,1), stroke-dashoffset .5s cubic-bezier(.4,0,.2,1); }
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.donut-pct {
+  font-family: 'Playfair Display', serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.donut-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.donut-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow: hidden;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-name {
+  flex: 1;
+  color: var(--text-off);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.legend-pct {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* Expense card */
+.dash-expense-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.dash-expense-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-expense-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.add-cat-btn {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 7px 16px;
+  font-family: 'Lato', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-dk);
+  cursor: pointer;
+  transition: all .2s;
+}
+
+.add-cat-btn:hover { border-color: var(--gold); background: rgba(201,168,76,.06); }
+
+.expense-row {
+  display: grid;
+  grid-template-columns: 38px 1fr 150px 30px;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.expense-row:last-child { border-bottom: none; }
+
+.expense-icon-box {
+  width: 36px;
+  height: 36px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: default;
+  transition: background .2s, border-color .2s, transform .2s, box-shadow .2s;
+}
+
+.expense-icon-box:hover {
+  background: rgba(201,168,76,.1);
+  border-color: rgba(201,168,76,.55);
+  transform: scale(1.1) rotate(6deg);
+  box-shadow: 0 0 12px rgba(201,168,76,.22);
+}
+
+.expense-icon-box svg { display: block; }
+
+.expense-name-inp {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  font-family: 'Lato', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  width: 100%;
+  padding: 3px 0;
+  outline: none;
+  transition: border-color .2s;
+}
+
+.expense-name-inp:hover,
+.expense-name-inp:focus { border-bottom-color: var(--gold-lt); }
+
+.expense-amt-wrap { position: relative; }
+
+.expense-amt-inp {
+  width: 100%;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px 8px 26px;
+  font-family: 'Lato', sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+  text-align: right;
+  padding-right: 10px;
+}
+
+.expense-amt-inp:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(201,168,76,.1);
+}
+
+.expense-del-btn {
+  width: 28px;
+  height: 28px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 17px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .18s;
+  padding: 0;
+  line-height: 1;
+}
+
+.expense-del-btn:hover {
+  background: rgba(192,83,90,.08);
+  border-color: rgba(192,83,90,.3);
+  color: var(--danger);
+}
+
+.expense-total-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 2px solid var(--border);
+}
+
+.expense-total-label {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  color: var(--muted);
+}
+
+.expense-total-val {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold-dk);
+}
+
+/* Tips button */
+.tips-btn-wrap { text-align: center; padding: 22px 0 4px; }
+
+.tips-btn {
+  background: linear-gradient(135deg, var(--gold-dk), var(--gold));
+  color: #fff;
+  border: none;
+  border-radius: 99px;
+  padding: 13px 34px;
+  font-family: 'Lato', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(154,114,48,.3);
+  transition: all .25s;
+}
+
+.tips-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 28px rgba(154,114,48,.4);
+}
+
+/* ── Tips side panel ── */
+.tips-side {
+  width: 0;
+  overflow: hidden;
+  transition: width .42s cubic-bezier(.4,0,.2,1);
+  flex-shrink: 0;
+}
+.tips-side.open { width: 360px; }
+
+.tips-side-card {
+  width: 360px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 22px 26px;
+  position: sticky;
+  top: 72px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+}
+
+.tips-side-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.tips-side-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tips-close-btn {
+  width: 28px; height: 28px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: all .18s;
+  padding: 0;
+}
+.tips-close-btn:hover { background: rgba(192,83,90,.07); color: var(--danger); border-color: rgba(192,83,90,.3); }
+
+/* API key form */
+.tips-api-form { text-align: center; padding: 6px 0; }
+.tips-api-icon { margin-bottom: 14px; }
+
+.tips-api-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.tips-api-sub { font-size: 13px; color: var(--text-off); line-height: 1.7; margin-bottom: 18px; }
+
+.tips-api-input {
+  width: 100%;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-family: 'Lato', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  margin-bottom: 12px;
+  transition: border-color .2s, box-shadow .2s;
+  text-align: left;
+}
+.tips-api-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,.1); }
+
+.tips-connect-btn {
+  width: 100%;
+  background: linear-gradient(135deg, var(--gold-dk), var(--gold));
+  color: #fff;
+  border: none;
+  border-radius: 99px;
+  padding: 11px 20px;
+  font-family: 'Lato', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .22s;
+  margin-bottom: 12px;
+}
+.tips-connect-btn:hover { opacity: .9; transform: translateY(-1px); }
+
+.tips-api-note { font-size: 11px; color: var(--muted); line-height: 1.8; }
+.tips-api-note a { color: var(--gold-dk); text-decoration: none; }
+.tips-api-note a:hover { text-decoration: underline; }
+
+.tips-api-err {
+  font-size: 12px;
+  color: var(--danger);
+  margin-top: 8px;
+  display: none;
+}
+.tips-api-err.visible { display: block; }
+
+/* Loading spinner */
+.tips-loading { text-align: center; padding: 36px 0; }
+.tips-loading-ring {
+  width: 44px; height: 44px;
+  border: 3px solid var(--border);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: tipspin .8s linear infinite;
+  margin: 0 auto 16px;
+}
+@keyframes tipspin { to { transform: rotate(360deg); } }
+.tips-loading-text { font-size: 13px; color: var(--muted); }
+
+/* AI tip result cards */
+.tips-result-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.tips-result-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  color: var(--gold-dk);
+}
+
+.tips-refresh-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  width: 26px; height: 26px;
+  font-size: 15px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all .18s;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+}
+.tips-refresh-btn:hover { color: var(--gold-dk); border-color: var(--gold); }
+
+.ai-tip-card {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.ai-tip-card:last-of-type { margin-bottom: 14px; }
+
+.ai-tip-priority {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.ai-tip-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.ai-tip-text { font-size: 12px; color: var(--text-off); line-height: 1.75; }
+
+.tips-change-key-btn {
+  display: block;
+  width: 100%;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 8px;
+  font-family: 'Lato', sans-serif;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all .18s;
+  margin-top: 4px;
+}
+.tips-change-key-btn:hover { color: var(--text-off); border-color: var(--gold-lt); }
+
+.tips-error-box { text-align: center; padding: 22px 0; }
+
+@media(max-width:900px) {
+  .tips-side.open { width: 300px; }
+  .tips-side-card { width: 300px; }
+}
+
+@media(max-width:660px) {
+  .dash-layout { flex-direction: column; }
+  .tips-side { overflow: visible; }
+  .tips-side.open { width: 100%; }
+  .tips-side-card { width: 100%; position: static; max-height: none; }
+}
+
+@media(max-width:560px) {
+  .dash-income-card,
+  .dash-expense-card  { padding: 20px 18px; }
+  .expense-row        { grid-template-columns: 34px 1fr 110px 28px; gap: 8px; }
+  .dash-income-top    { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .dash-stat-item     { text-align: left; }
+  .donut-section      { flex-direction: column; align-items: center; }
+  .donut-legend       { max-height: none; width: 100%; }
+}
+
+/* Placeholder pages */
+.preview-box {
+  background: var(--card);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.preview-box .icon { font-size: 36px; margin-bottom: 12px; }
+
+@media(max-width:580px) {
+  .field-row     { grid-template-columns: 1fr; }
+  .method-toggle { grid-template-columns: 1fr 1fr; }
+  .setup-section { padding: 22px 18px; }
+}
+
+</style>
+</head>
+<body>
+
+<!-- Animated wave canvas — sits behind all content -->
+<canvas id="wave-canvas"></canvas>
+
+<!-- ── NAV ── -->
+<nav class="nav">
+  <div class="logo">Debt<span>Free</span></div>
+  <div class="nav-tab active" onclick="go('home', this)">Home</div>
+  <div class="nav-tab"        onclick="go('setup', this)">Setup</div>
+  <div class="nav-tab"        onclick="go('dashboard', this)">Dashboard</div>
+  <div class="nav-tab"        onclick="go('schedule', this)">Schedule</div>
+  <div class="nav-tab"        onclick="go('guide', this)">Guide</div>
+</nav>
+
+<!-- ── HOME ── -->
+<div id="page-home" class="page active">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="hero-eyebrow">Your Journey to Financial Freedom</div>
+      <h1 class="hero-title">Every debt you pay off<br><em>is a weight lifted.</em></h1>
+      <p class="hero-quote">
+        "You don't have to be perfect — you just have to start.<br>
+        One payment at a time, one month at a time,<br>
+        freedom is closer than you think."
+      </p>
+      <div class="gold-rule" style="max-width:180px;margin:28px auto;"></div>
+      <p class="hero-sub">Build your personalised debt payoff plan in minutes.<br>No spreadsheets. No confusion. Just a clear path forward.</p>
+      <div id="hero-cta-wrap">
+        <button class="hero-btn" onclick="go('setup', document.querySelectorAll('.nav-tab')[1])">
+          Let's Get Started →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROGRESS REPORT -->
+  <div class="progress-wrap">
+    <div class="progress-card">
+
+      <!-- Empty state -->
+      <div id="prog-empty" class="prog-empty">
+        <div class="prog-empty-icon">
+          <svg width="68" height="56" viewBox="0 0 68 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="pgAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#C9A84C" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#C9A84C" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <!-- Subtle grid lines -->
+            <line x1="14" y1="10" x2="62" y2="10" stroke="#C9A84C" stroke-width="0.6" stroke-opacity="0.3"/>
+            <line x1="14" y1="22" x2="62" y2="22" stroke="#C9A84C" stroke-width="0.6" stroke-opacity="0.3"/>
+            <line x1="14" y1="34" x2="62" y2="34" stroke="#C9A84C" stroke-width="0.6" stroke-opacity="0.3"/>
+            <!-- Axes -->
+            <line x1="14" y1="6"  x2="14" y2="48" stroke="#9A7230" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="14" y1="48" x2="64" y2="48" stroke="#9A7230" stroke-width="1.6" stroke-linecap="round"/>
+            <!-- Area under curve -->
+            <path d="M18,44 C24,42 30,34 38,26 C44,20 52,12 60,8 L60,48 L18,48 Z" fill="url(#pgAreaGrad)"/>
+            <!-- Trend line -->
+            <path d="M18,44 C24,42 30,34 38,26 C44,20 52,12 60,8" stroke="#C9A84C" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            <!-- Data points -->
+            <circle cx="18" cy="44" r="3.2" fill="#FFFDF7" stroke="#C9A84C" stroke-width="2"/>
+            <circle cx="38" cy="26" r="3.2" fill="#FFFDF7" stroke="#C9A84C" stroke-width="2"/>
+            <circle cx="60" cy="8"  r="3.2" fill="#FFFDF7" stroke="#C9A84C" stroke-width="2"/>
+          </svg>
+        </div>
+        <p class="prog-empty-title">Your Progress Report</p>
+        <p class="prog-empty-sub">
+          Once you add your debts in Setup, your payoff<br>
+          progress will appear here — updated every visit.
+        </p>
+      </div>
+
+      <!-- Data state -->
+      <div id="prog-data" style="display:none;">
+        <div class="progress-card-header">
+          <div class="prog-select-wrap">
+            <select class="prog-select" id="prog-debt-select" onchange="updateProgressView(this.value)">
+              <option value="-1">All Debts</option>
+            </select>
+          </div>
+          <span class="prog-pct-label" id="prog-pct">0%</span>
+        </div>
+        <div class="prog-bar-track"><div class="prog-bar-fill" id="prog-bar"></div></div>
+        <div class="prog-stats">
+          <div class="prog-stat">
+            <div class="prog-stat-value" id="stat-remaining">—</div>
+            <div class="prog-stat-label">Remaining</div>
+          </div>
+          <div class="prog-stat">
+            <div class="prog-stat-value" id="stat-paid">—</div>
+            <div class="prog-stat-label">Paid Off</div>
+          </div>
+          <div class="prog-stat">
+            <div class="prog-stat-value" id="stat-date">—</div>
+            <div class="prog-stat-label">Free Date</div>
+          </div>
+          <div class="prog-stat">
+            <div class="prog-stat-value" id="stat-monthly">—</div>
+            <div class="prog-stat-label">Monthly</div>
+          </div>
+        </div>
+        <div class="prog-divider"></div>
+        <div id="prog-debt-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ── PLACEHOLDER PAGES ── -->
+<div id="page-setup" class="page">
+  <div class="setup-wrap">
+
+    <div class="setup-page-header">
+      <div class="setup-eyebrow">Your Path to Financial Freedom</div>
+      <h1>Let's Build Your Plan</h1>
+      <p class="subtitle">Answer a few quick questions and we'll map out your personalised debt-free roadmap.</p>
+    </div>
+
+    <!-- 1 ── ABOUT YOU -->
+    <div class="setup-section">
+      <div class="setup-section-head">
+        <div class="setup-section-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <circle cx="10" cy="6.5" r="3.5" stroke="#9A7230" stroke-width="1.5"/>
+            <path d="M2.5 17c0-3.6 3.36-6.5 7.5-6.5s7.5 2.9 7.5 6.5" stroke="#9A7230" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="setup-section-title">About You</div>
+          <div class="setup-section-sub">Let's make this personal.</div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div>
+          <label class="field-label">Your first name</label>
+          <input class="field-input" type="text" id="s-name" placeholder="e.g. Sarah">
+        </div>
+        <div>
+          <label class="field-label">Currency</label>
+          <select class="field-input" id="s-currency" onchange="updatePrefixes()">
+            <option value="$">$ — US Dollar</option>
+            <option value="£">£ — British Pound</option>
+            <option value="€">€ — Euro</option>
+            <option value="₹">₹ — Indian Rupee</option>
+            <option value="C$">C$ — Canadian Dollar</option>
+            <option value="A$">A$ — Australian Dollar</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 ── YOUR INCOME -->
+    <div class="setup-section">
+      <div class="setup-section-head">
+        <div class="setup-section-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="5" width="16" height="11" rx="2" stroke="#9A7230" stroke-width="1.5"/>
+            <path d="M2 9h16" stroke="#9A7230" stroke-width="1.5"/>
+            <circle cx="14.5" cy="13" r="1.5" fill="#9A7230"/>
+          </svg>
+        </div>
+        <div>
+          <div class="setup-section-title">Your Income</div>
+          <div class="setup-section-sub">We'll calculate exactly how much you have available for debt repayment.</div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div>
+          <label class="field-label">Monthly take-home pay</label>
+          <div class="input-wrap">
+            <span class="input-prefix cur-prefix">$</span>
+            <input class="field-input field-input-pre" type="number" id="s-income" placeholder="3,500" oninput="calcAvailable()">
+          </div>
+        </div>
+        <div>
+          <label class="field-label">Monthly living expenses</label>
+          <div class="input-wrap">
+            <span class="input-prefix cur-prefix">$</span>
+            <input class="field-input field-input-pre" type="number" id="s-expenses" placeholder="2,000" oninput="calcAvailable()">
+          </div>
+        </div>
+      </div>
+      <div class="setup-calc" id="setup-available" style="display:none;">
+        <span class="setup-calc-label">Available for debt repayment</span>
+        <span class="setup-calc-amt" id="calc-avail-amt">—</span>
+      </div>
+    </div>
+
+    <!-- 3 ── YOUR DEBT PICTURE -->
+    <div class="setup-section">
+      <div class="setup-section-head">
+        <div class="setup-section-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="3" y="4"  width="14" height="3" rx="1.5" fill="#9A7230" opacity=".38"/>
+            <rect x="3" y="9"  width="14" height="3" rx="1.5" fill="#9A7230" opacity=".65"/>
+            <rect x="3" y="14" width="9"  height="3" rx="1.5" fill="#9A7230"/>
+          </svg>
+        </div>
+        <div>
+          <div class="setup-section-title">Your Debt Picture</div>
+          <div class="setup-section-sub">Give us a view of what you're working with.</div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label class="field-label">Number of debts</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="stepDebts(-1)">−</button>
+            <span class="stepper-val" id="s-debt-count">1</span>
+            <button class="stepper-btn" onclick="stepDebts(1)">+</button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">Total amount owed</label>
+          <div class="input-wrap">
+            <span class="input-prefix cur-prefix">$</span>
+            <input class="field-input field-input-pre" type="number" id="s-total-debt" placeholder="12,000">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label class="field-label">Highest interest rate (APR)</label>
+          <div class="input-wrap">
+            <input class="field-input field-input-suf" type="number" id="s-highest-apr" placeholder="e.g. 24.99" step="0.01">
+            <span class="input-suffix">%</span>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">Total monthly minimum payments</label>
+          <div class="input-wrap">
+            <span class="input-prefix cur-prefix">$</span>
+            <input class="field-input field-input-pre" type="number" id="s-min-payments" placeholder="e.g. 250">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-solo">
+        <label class="field-label">Types of debt — select all that apply</label>
+        <div class="pill-group">
+          <label class="pill-check"><input type="checkbox" value="credit-card"   onchange="this.closest('.pill-check').classList.toggle('on',this.checked)"> Credit Card</label>
+          <label class="pill-check"><input type="checkbox" value="personal-loan" onchange="this.closest('.pill-check').classList.toggle('on',this.checked)"> Personal Loan</label>
+          <label class="pill-check"><input type="checkbox" value="car-loan"      onchange="this.closest('.pill-check').classList.toggle('on',this.checked)"> Car Loan</label>
+          <label class="pill-check"><input type="checkbox" value="student-loan"  onchange="this.closest('.pill-check').classList.toggle('on',this.checked)"> Student Loan</label>
+          <label class="pill-check"><input type="checkbox" value="medical"       onchange="this.closest('.pill-check').classList.toggle('on',this.checked)"> Medical</label>
+          <label class="pill-check"><input type="checkbox" value="other" onchange="this.closest('.pill-check').classList.toggle('on',this.checked);document.getElementById('other-debt-wrap').classList.toggle('visible',this.checked)"> Other</label>
+        </div>
+        <div class="other-debt-input" id="other-debt-wrap">
+          <input class="field-input" type="text" id="s-other-debt" placeholder="Describe your debt type (e.g. Tax debt, Medical bill…)">
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 ── YOUR GOAL -->
+    <div class="setup-section">
+      <div class="setup-section-head">
+        <div class="setup-section-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <line x1="4" y1="3" x2="4" y2="17" stroke="#9A7230" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M4 4h11l-3.5 3.5L15 11H4" stroke="#9A7230" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="setup-section-title">Your Goal</div>
+          <div class="setup-section-sub">Choose your strategy and set your target.</div>
+        </div>
+      </div>
+
+      <div class="field-solo">
+        <label class="field-label">Payoff method</label>
+        <div class="method-toggle">
+          <div class="method-opt active" id="method-avalanche" onclick="setMethod('avalanche')">
+            <div class="method-opt-title">Avalanche</div>
+            <div class="method-opt-desc">Pay highest interest first. Saves the most money over time.</div>
+          </div>
+          <div class="method-opt" id="method-snowball" onclick="setMethod('snowball')">
+            <div class="method-opt-title">Snowball</div>
+            <div class="method-opt-desc">Pay smallest balance first. Builds momentum and quick wins.</div>
+          </div>
+          <div class="method-opt" id="method-custom" onclick="setMethod('custom')">
+            <div class="method-opt-title">Custom</div>
+            <div class="method-opt-desc">You decide the order. Set your own priority for each debt.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label class="field-label">Monthly debt budget</label>
+          <div class="input-wrap">
+            <span class="input-prefix cur-prefix">$</span>
+            <input class="field-input field-input-pre" type="number" id="s-monthly-budget" placeholder="e.g. 500">
+          </div>
+        </div>
+        <div>
+          <label class="field-label">Target debt-free date (optional)</label>
+          <input class="field-input" type="month" id="s-target-date">
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-save-row">
+      <button class="hero-btn" onclick="saveSetup()">Build My Plan →</button>
+      <p class="setup-save-note">Your data stays on your device — never sent anywhere.</p>
+    </div>
+
+  </div>
+</div>
+<div id="page-dashboard" class="page">
+  <div class="dash-layout">
+  <div class="dash-main">
+
+    <!-- No setup yet -->
+    <div id="dash-empty" class="preview-box" style="display:none;">
+      <div class="icon">📊</div>
+      Complete Setup first to unlock your Dashboard.<br><br>
+      <button class="hero-btn" style="font-size:13px;padding:11px 28px;" onclick="go('setup',document.querySelectorAll('.nav-tab')[1])">Go to Setup →</button>
+    </div>
+
+    <div id="dash-content" style="display:none;">
+
+      <!-- Income overview -->
+      <div class="dash-income-card">
+        <div class="dash-income-top">
+          <div>
+            <div class="dash-income-eyebrow">Monthly Income</div>
+            <div class="dash-income-num" id="dash-income-num">—</div>
+          </div>
+          <div class="dash-stat-pair">
+            <div class="dash-stat-item">
+              <div class="dash-stat-val" id="dash-stat-allocated">—</div>
+              <div class="dash-stat-lbl">Allocated</div>
+            </div>
+            <div class="dash-stat-item">
+              <div class="dash-stat-val gold" id="dash-stat-remaining">—</div>
+              <div class="dash-stat-lbl" id="dash-remaining-lbl">For Debt</div>
+            </div>
+          </div>
+        </div>
+        <div class="donut-section">
+          <div class="donut-wrap">
+            <svg class="donut-svg" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="72" fill="none" stroke="#FFF5DC" stroke-width="22"/>
+              <g id="donut-segments"></g>
+            </svg>
+            <div class="donut-center">
+              <div class="donut-pct" id="donut-pct">0%</div>
+              <div class="donut-lbl" id="donut-lbl">of income</div>
+            </div>
+          </div>
+          <div class="donut-legend" id="alloc-legend"></div>
+        </div>
+      </div>
+
+      <!-- Expense categories -->
+      <div class="dash-expense-card">
+        <div class="dash-expense-head">
+          <span class="dash-expense-title">Monthly Expenses</span>
+          <button class="add-cat-btn" onclick="addExpense()">+ Add Category</button>
+        </div>
+        <div id="expense-rows"></div>
+        <div class="expense-total-bar">
+          <span class="expense-total-label">Total Expenses</span>
+          <span class="expense-total-val" id="expense-total-val">—</span>
+        </div>
+        <div class="tips-btn-wrap">
+          <button class="tips-btn" onclick="openTipsPanel()">✦ Get Personalised Tips</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── AI Tips side panel ── -->
+  <div class="tips-side" id="tips-side">
+    <div class="tips-side-card">
+      <div class="tips-side-hd">
+        <span class="tips-side-title">Budget Advice</span>
+        <button class="tips-close-btn" onclick="closeTipsPanel()" title="Close">×</button>
+      </div>
+      <div id="tips-side-content"></div>
+    </div>
+  </div>
+
+  </div><!-- /.dash-layout -->
+</div>
+<div id="page-schedule"  class="page"><div class="preview-box"><div class="icon">📅</div>Schedule coming soon.</div></div>
+<div id="page-guide"     class="page"><div class="preview-box"><div class="icon">📖</div>Guide coming soon.</div></div>
+
+<script>
+function go(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  if (id === 'dashboard') initDashboard();
+}
+
+// ── ANIMATED WAVE CANVAS ──
+(function() {
+  const canvas = document.getElementById('wave-canvas');
+  const ctx    = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Each wave: y position (fraction), amplitude, horizontal frequency,
+  // phase speed multiplier, stroke colour, stroke width
+  const waves = [
+    { y: 0.22, amp: 55, freq: 0.0028, spd: 0.80, color: 'rgba(201,168,76,0.15)',  lw: 120 },
+    { y: 0.46, amp: 75, freq: 0.0022, spd: 0.55, color: 'rgba(240,220,154,0.08)', lw: 160 },
+    { y: 0.68, amp: 48, freq: 0.0033, spd: 1.10, color: 'rgba(201,168,76,0.11)',  lw: 105 },
+    { y: 0.06, amp: 28, freq: 0.0040, spd: 0.40, color: 'rgba(154,114,48,0.09)',  lw: 75  },
+    { y: 0.88, amp: 40, freq: 0.0030, spd: 0.70, color: 'rgba(240,220,154,0.07)', lw: 90  },
+  ];
+
+  function draw(ts) {
+    const t = ts * 0.0003; // slow base clock
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    waves.forEach(w => {
+      const baseY = canvas.height * w.y;
+      ctx.beginPath();
+      for (let x = 0; x <= canvas.width; x += 4) {
+        const y = baseY + Math.sin(x * w.freq + t * w.spd) * w.amp;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = w.color;
+      ctx.lineWidth   = w.lw;
+      ctx.lineJoin    = 'round';
+      ctx.stroke();
+    });
+
+    requestAnimationFrame(draw);
+  }
+
+  requestAnimationFrame(draw);
+})();
+
+// ── PROGRESS REPORT ──
+const DEBT_BAR_COLORS = [
+  'linear-gradient(90deg,#9A7230,#C9A84C,#F0DC9A)',
+  'linear-gradient(90deg,#B06070,#D4899A)',
+  'linear-gradient(90deg,#3D7A5F,#5A9E7C)',
+  'linear-gradient(90deg,#B06030,#D4933A)',
+  'linear-gradient(90deg,#5A6E9A,#7B90C9)',
+  'linear-gradient(90deg,#7A3D7A,#C97BC9)',
+];
+
+function fmtMoney(n, cur) {
+  return (cur || '$') + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+}
+
+function fmtDate(iso) {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+}
+
+let _progState = null;
+
+function renderProgress() {
+  const raw     = localStorage.getItem('debtfree-v2');
+  const emptyEl = document.getElementById('prog-empty');
+  const dataEl  = document.getElementById('prog-data');
+
+  if (!raw) { emptyEl.style.display = ''; dataEl.style.display = 'none'; return; }
+
+  let state;
+  try { state = JSON.parse(raw); } catch(e) { return; }
+  if (!state.debts || !state.debts.length) {
+    emptyEl.style.display = ''; dataEl.style.display = 'none'; return;
+  }
+
+  _progState = state;
+  emptyEl.style.display = 'none';
+  dataEl.style.display  = '';
+
+  // Populate the debt selector
+  const sel = document.getElementById('prog-debt-select');
+  sel.innerHTML = '<option value="-1">All Debts</option>' +
+    state.debts.map((d, i) => `<option value="${i}">${d.name}</option>`).join('');
+
+  updateProgressView('-1');
+}
+
+function updateProgressView(idx) {
+  idx = parseInt(idx);
+  const state = _progState;
+  if (!state) return;
+  const cur = state.currency || '$';
+
+  let pct, remaining, paid, monthly, date, rows;
+
+  if (idx === -1) {
+    // All debts combined view
+    const totalOrig = state.debts.reduce((s, d) => s + (d.originalBalance || d.balance), 0);
+    const totalLeft = state.debts.reduce((s, d) => s + d.balance, 0);
+    const totalPaid = totalOrig - totalLeft;
+    pct       = totalOrig > 0 ? Math.round((totalPaid / totalOrig) * 100) : 0;
+    remaining = fmtMoney(totalLeft, cur);
+    paid      = fmtMoney(totalPaid, cur);
+    monthly   = state.totalMonthly ? fmtMoney(state.totalMonthly, cur) : '—';
+    date      = state.payoffDate ? fmtDate(state.payoffDate) : '—';
+    rows = state.debts.map((d, i) => debtRow(d, i, cur)).join('');
+  } else {
+    // Single debt view
+    const d    = state.debts[idx];
+    const orig = d.originalBalance || d.balance;
+    const dpaid = orig - d.balance;
+    pct       = orig > 0 ? Math.round((dpaid / orig) * 100) : 0;
+    remaining = fmtMoney(d.balance, cur);
+    paid      = fmtMoney(dpaid, cur);
+    monthly   = d.minPayment ? fmtMoney(d.minPayment, cur) : '—';
+    date      = d.payoffDate ? fmtDate(d.payoffDate) : '—';
+    rows = debtRow(d, idx, cur);
+  }
+
+  document.getElementById('prog-pct').textContent       = pct + '%';
+  document.getElementById('stat-remaining').textContent = remaining;
+  document.getElementById('stat-paid').textContent      = paid;
+  document.getElementById('stat-monthly').textContent   = monthly;
+  document.getElementById('stat-date').textContent      = date;
+  document.getElementById('prog-debt-list').innerHTML   = rows;
+
+  requestAnimationFrame(() => {
+    document.getElementById('prog-bar').style.width = pct + '%';
+  });
+}
+
+function debtRow(d, i, cur) {
+  const orig = d.originalBalance || d.balance;
+  const dpct = orig > 0 ? Math.round(((orig - d.balance) / orig) * 100) : 0;
+  return `
+    <div class="debt-row">
+      <div class="debt-row-header">
+        <span class="debt-row-name">${d.name}</span>
+        <span class="debt-row-meta">${fmtMoney(d.balance, cur)} left &middot; ${dpct}% paid</span>
+      </div>
+      <div class="debt-bar-track">
+        <div class="debt-bar-fill" style="width:${dpct}%;background:${DEBT_BAR_COLORS[i % DEBT_BAR_COLORS.length]};"></div>
+      </div>
+    </div>`;
+}
+
+renderProgress();
+
+// ── SETUP LOGIC ──
+let _setupMethod  = 'avalanche';
+let _setupDebtCnt = 1;
+
+function updatePrefixes() {
+  const sym = document.getElementById('s-currency').value;
+  document.querySelectorAll('.cur-prefix').forEach(el => el.textContent = sym);
+}
+
+function calcAvailable() {
+  const inc  = parseFloat(document.getElementById('s-income').value)   || 0;
+  const exp  = parseFloat(document.getElementById('s-expenses').value) || 0;
+  const row  = document.getElementById('setup-available');
+  const amt  = document.getElementById('calc-avail-amt');
+  if (inc > 0 && exp > 0) {
+    const avail = inc - exp;
+    const cur   = document.getElementById('s-currency').value;
+    row.style.display = '';
+    row.classList.toggle('negative', avail < 0);
+    amt.textContent   = avail < 0
+      ? '− ' + fmtMoney(Math.abs(avail), cur) + ' over budget'
+      : fmtMoney(avail, cur) + ' / month';
+  } else {
+    row.style.display = 'none';
+  }
+}
+
+function stepDebts(d) {
+  _setupDebtCnt = Math.max(1, Math.min(20, _setupDebtCnt + d));
+  document.getElementById('s-debt-count').textContent = _setupDebtCnt;
+}
+
+function setMethod(m) {
+  _setupMethod = m;
+  document.getElementById('method-avalanche').classList.toggle('active', m === 'avalanche');
+  document.getElementById('method-snowball').classList.toggle('active',  m === 'snowball');
+  document.getElementById('method-custom').classList.toggle('active',    m === 'custom');
+}
+
+function saveSetup() {
+  const name    = document.getElementById('s-name').value.trim();
+  const cur     = document.getElementById('s-currency').value;
+  const income  = parseFloat(document.getElementById('s-income').value)         || 0;
+  const exp     = parseFloat(document.getElementById('s-expenses').value)       || 0;
+  const total   = parseFloat(document.getElementById('s-total-debt').value)     || 0;
+  const apr     = parseFloat(document.getElementById('s-highest-apr').value)    || 0;
+  const minPay  = parseFloat(document.getElementById('s-min-payments').value)   || 0;
+  const budget  = parseFloat(document.getElementById('s-monthly-budget').value) || 0;
+  const target  = document.getElementById('s-target-date').value;
+  const types   = Array.from(document.querySelectorAll('.pill-check.on input')).map(el => {
+    if (el.value === 'other') {
+      const custom = document.getElementById('s-other-debt').value.trim();
+      return custom || 'Other';
+    }
+    return el.value;
+  });
+
+  if (!name)  { alert('Please enter your first name.'); return; }
+  if (!income){ alert('Please enter your monthly income.'); return; }
+  if (!total) { alert('Please enter your total debt amount.'); return; }
+
+  const perDebt = total / _setupDebtCnt;
+  const typeLabels = types.map(t => t.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()));
+
+  const debts = Array.from({ length: _setupDebtCnt }, (_, i) => ({
+    name:            typeLabels[i] || `Debt ${i + 1}`,
+    balance:         Math.round(perDebt),
+    originalBalance: Math.round(perDebt),
+    apr:             apr,
+    minPayment:      minPay ? Math.round(minPay / _setupDebtCnt) : Math.round(perDebt * 0.02),
+  }));
+
+  const state = {
+    name, currency: cur, income, expenses: exp,
+    totalDebt: total, debtCount: _setupDebtCnt, debtTypes: types,
+    highestAPR: apr, minPayments: minPay,
+    monthlyBudget: budget, totalMonthly: budget || minPay,
+    method: _setupMethod, targetDate: target,
+    debts, setupComplete: true,
+    setupDate: new Date().toISOString(),
+  };
+
+  localStorage.setItem('debtfree-v2', JSON.stringify(state));
+  _progState = state;
+  renderProgress();
+
+  // Hide CTA, go home
+  document.getElementById('hero-cta-wrap').style.display = 'none';
+  go('home', document.querySelectorAll('.nav-tab')[0]);
+}
+
+// ── DASHBOARD ──
+const ICON_HOUSE    = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M3 9L10 3l7 6v8a1 1 0 01-1 1H4a1 1 0 01-1-1V9z" stroke="#C9A84C" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.5 20v-6h5v6" stroke="#C9A84C" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+const ICON_CAR      = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 10l2-5h8l2 5" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="10" width="16" height="5" rx="1.5" stroke="#C9A84C" stroke-width="1.5"/><circle cx="5.5" cy="15.5" r="1.5" fill="#C9A84C"/><circle cx="14.5" cy="15.5" r="1.5" fill="#C9A84C"/></svg>`;
+const ICON_CARD     = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="2" y="5" width="16" height="11" rx="2" stroke="#C9A84C" stroke-width="1.5"/><path d="M2 9h16" stroke="#C9A84C" stroke-width="1.5"/><rect x="4" y="12" width="5" height="2" rx="1" fill="#C9A84C" opacity=".6"/></svg>`;
+const ICON_CART     = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M1 2h3l2.5 9h9L18 5H6" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="17" r="1.5" fill="#C9A84C"/><circle cx="15" cy="17" r="1.5" fill="#C9A84C"/></svg>`;
+const ICON_FORK     = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><line x1="7" y1="2" x2="7" y2="18" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round"/><path d="M4 2v5a3 3 0 006 0V2" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round"/><path d="M14 2v4a3 3 0 003 3v9" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+const ICON_BAG      = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M6 8V6a4 4 0 018 0v2" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round"/><rect x="3" y="8" width="14" height="10" rx="2" stroke="#C9A84C" stroke-width="1.5"/></svg>`;
+const ICON_BOLT     = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M11 2L4 12h6l-1 6 7-10h-5l1-6z" stroke="#C9A84C" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+const ICON_PHONE    = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="5" y="2" width="10" height="16" rx="2" stroke="#C9A84C" stroke-width="1.5"/><circle cx="10" cy="15.5" r="1" fill="#C9A84C"/><line x1="8" y1="5" x2="12" y2="5" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+const ICON_HEART    = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 16.5S3 11.5 3 7a4 4 0 017-2.65A4 4 0 0117 7c0 4.5-7 9.5-7 9.5z" stroke="#C9A84C" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+const ICON_STAR     = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 2l2.4 5.5H18l-4.5 3.3 1.7 5.5L10 13l-5.2 3.3 1.7-5.5L2 7.5h5.6L10 2z" stroke="#C9A84C" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+const ICON_PIN      = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5 2h10a1 1 0 011 1v14l-6-4-6 4V3a1 1 0 011-1z" stroke="#C9A84C" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+
+const DEFAULT_EXPENSES = [
+  { id:1,  name:'Rent / Mortgage',  svg: ICON_HOUSE, amount:0 },
+  { id:2,  name:'Car Insurance',    svg: ICON_CAR,   amount:0 },
+  { id:3,  name:'Loan Payments',    svg: ICON_CARD,  amount:0 },
+  { id:4,  name:'Groceries',        svg: ICON_CART,  amount:0 },
+  { id:5,  name:'Eating Out',       svg: ICON_FORK,  amount:0 },
+  { id:6,  name:'Shopping',         svg: ICON_BAG,   amount:0 },
+  { id:7,  name:'Utilities',        svg: ICON_BOLT,  amount:0 },
+  { id:8,  name:'Phone / Internet', svg: ICON_PHONE, amount:0 },
+  { id:9,  name:'Health',           svg: ICON_HEART, amount:0 },
+  { id:10, name:'Entertainment',    svg: ICON_STAR,  amount:0 },
+];
+
+const EXPENSE_COLORS = [
+  '#C9A84C','#D4899A','#5A9E7C','#7B90C9','#D4933A',
+  '#C97BC9','#9A7230','#B06070','#3D7A5F','#5A6E9A',
+  '#E8C46A','#E8A0AE','#6AB8A0','#A09AE8',
+];
+
+function initDashboard() {
+  const raw = localStorage.getItem('debtfree-v2');
+  const emptyEl   = document.getElementById('dash-empty');
+  const contentEl = document.getElementById('dash-content');
+
+  if (!raw) {
+    emptyEl.style.display   = '';
+    contentEl.style.display = 'none';
+    return;
+  }
+
+  let state;
+  try { state = JSON.parse(raw); } catch(e) { return; }
+
+  if (!state.expenseItems || !state.expenseItems.length) {
+    state.expenseItems = DEFAULT_EXPENSES.map(e => ({ ...e }));
+    localStorage.setItem('debtfree-v2', JSON.stringify(state));
+  }
+
+  emptyEl.style.display   = 'none';
+  contentEl.style.display = '';
+  renderDashboard(state);
+}
+
+function renderDashboard(state) {
+  const income = state.income || 0;
+  const cur    = state.currency || '$';
+  const items  = state.expenseItems || [];
+
+  document.getElementById('dash-income-num').textContent = fmtMoney(income, cur);
+
+  const totalExp  = items.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+  const remaining = income - totalExp;
+
+  document.getElementById('dash-stat-allocated').textContent = fmtMoney(totalExp, cur);
+
+  const remEl  = document.getElementById('dash-stat-remaining');
+  const remLbl = document.getElementById('dash-remaining-lbl');
+  remEl.textContent  = fmtMoney(Math.abs(remaining), cur);
+  remEl.className    = 'dash-stat-val ' + (remaining < 0 ? 'danger' : 'gold');
+  remLbl.textContent = remaining < 0 ? 'Over Budget' : 'For Debt';
+
+  renderDonutChart(items, income);
+  renderExpenseRows(items, cur);
+
+  document.getElementById('expense-total-val').textContent = fmtMoney(totalExp, cur);
+}
+
+function renderDonutChart(items, income) {
+  const R = 72, cx = 100, cy = 100;
+  const C = 2 * Math.PI * R;
+
+  const totalExp = items.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+  const pct = income > 0 ? Math.min(100, Math.round((totalExp / income) * 100)) : 0;
+
+  document.getElementById('donut-pct').textContent = pct + '%';
+  document.getElementById('donut-lbl').textContent = pct > 100 ? 'over budget' : 'of income';
+
+  // Build segment data
+  const segData = [];
+  let runLen = 0;
+  items.forEach((e, i) => {
+    const amt = parseFloat(e.amount) || 0;
+    if (!amt || !income) return;
+    const len = Math.min(C, (amt / income) * C);
+    segData.push({ name: e.name, amt, color: EXPENSE_COLORS[i % EXPENSE_COLORS.length], len, offset: -runLen });
+    runLen += len;
+  });
+  if (income > totalExp && income > 0) {
+    const len = ((income - totalExp) / income) * C;
+    segData.push({ name: 'For Debt', amt: income - totalExp, color: 'rgba(201,168,76,.25)', len, offset: -runLen, isRemainder: true });
+    runLen += len;
+  }
+
+  // Update or rebuild circles
+  const segsEl  = document.getElementById('donut-segments');
+  const existing = segsEl.querySelectorAll('circle');
+
+  if (existing.length !== segData.length) {
+    segsEl.innerHTML = segData.map(s =>
+      `<circle class="dseg" cx="${cx}" cy="${cy}" r="${R}" fill="none"
+        stroke="${s.color}" stroke-width="22"
+        stroke-dasharray="0 ${C.toFixed(1)}"
+        stroke-dashoffset="${s.offset.toFixed(1)}"
+        transform="rotate(-90 ${cx} ${cy})"/>`
+    ).join('');
+    requestAnimationFrame(() => {
+      segsEl.querySelectorAll('circle').forEach((c, i) => {
+        c.setAttribute('stroke-dasharray', `${segData[i].len.toFixed(1)} ${C.toFixed(1)}`);
+      });
+    });
+  } else {
+    existing.forEach((c, i) => {
+      c.setAttribute('stroke', segData[i].color);
+      c.setAttribute('stroke-dasharray', `${segData[i].len.toFixed(1)} ${C.toFixed(1)}`);
+      c.setAttribute('stroke-dashoffset', `${segData[i].offset.toFixed(1)}`);
+    });
+  }
+
+  document.getElementById('alloc-legend').innerHTML = segData.map(s => {
+    const p = income > 0 ? Math.round((s.amt / income) * 100) : 0;
+    return `<div class="legend-item">
+      <div class="legend-dot" style="background:${s.color};"></div>
+      <span class="legend-name">${s.name}</span>
+      <span class="legend-pct">${p}%</span>
+    </div>`;
+  }).join('');
+}
+
+function renderExpenseRows(items, cur) {
+  document.getElementById('expense-rows').innerHTML = items.map((e, i) => `
+    <div class="expense-row" id="erow-${e.id}">
+      <div class="expense-icon-box">${e.svg || ICON_PIN}</div>
+      <input class="expense-name-inp" value="${e.name}"
+             placeholder="Category name"
+             onchange="updateExpenseName(${e.id}, this.value)">
+      <div class="expense-amt-wrap">
+        <span class="input-prefix">${cur}</span>
+        <input class="expense-amt-inp" type="number" min="0"
+               value="${e.amount || ''}" placeholder="0"
+               oninput="updateExpenseAmt(${e.id}, this.value)">
+      </div>
+      <button class="expense-del-btn" onclick="deleteExpense(${e.id})" title="Remove">×</button>
+    </div>`).join('');
+}
+
+function updateExpenseAmt(id, val) {
+  const raw = localStorage.getItem('debtfree-v2');
+  if (!raw) return;
+  const state = JSON.parse(raw);
+  const item  = state.expenseItems.find(e => e.id === id);
+  if (!item) return;
+  item.amount = parseFloat(val) || 0;
+  localStorage.setItem('debtfree-v2', JSON.stringify(state));
+
+  // Update stats + bar only — don't re-render rows (would kill focus)
+  const income   = state.income || 0;
+  const cur      = state.currency || '$';
+  const items    = state.expenseItems;
+  const totalExp = items.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+  const remain   = income - totalExp;
+
+  document.getElementById('dash-stat-allocated').textContent = fmtMoney(totalExp, cur);
+  const remEl  = document.getElementById('dash-stat-remaining');
+  const remLbl = document.getElementById('dash-remaining-lbl');
+  remEl.textContent  = fmtMoney(Math.abs(remain), cur);
+  remEl.className    = 'dash-stat-val ' + (remain < 0 ? 'danger' : 'gold');
+  remLbl.textContent = remain < 0 ? 'Over Budget' : 'For Debt';
+  document.getElementById('expense-total-val').textContent = fmtMoney(totalExp, cur);
+  renderDonutChart(items, income);
+}
+
+function updateExpenseName(id, val) {
+  const raw = localStorage.getItem('debtfree-v2');
+  if (!raw) return;
+  const state = JSON.parse(raw);
+  const item  = state.expenseItems.find(e => e.id === id);
+  if (!item) return;
+  item.name = val;
+  localStorage.setItem('debtfree-v2', JSON.stringify(state));
+  renderDonutChart(state.expenseItems, state.income || 0);
+}
+
+function deleteExpense(id) {
+  const raw = localStorage.getItem('debtfree-v2');
+  if (!raw) return;
+  const state = JSON.parse(raw);
+  state.expenseItems = state.expenseItems.filter(e => e.id !== id);
+  localStorage.setItem('debtfree-v2', JSON.stringify(state));
+  renderDashboard(state);
+}
+
+function addExpense() {
+  const raw = localStorage.getItem('debtfree-v2');
+  if (!raw) return;
+  const state = JSON.parse(raw);
+  const newId = Date.now();
+  state.expenseItems.push({ id: newId, name: '', svg: ICON_PIN, amount: 0 });
+  localStorage.setItem('debtfree-v2', JSON.stringify(state));
+  renderDashboard(state);
+  setTimeout(() => {
+    const row = document.getElementById(`erow-${newId}`);
+    if (row) row.querySelector('.expense-name-inp').focus();
+  }, 40);
+}
+
+// ── AI TIPS PANEL ──
+function openTipsPanel() {
+  document.getElementById('tips-side').classList.add('open');
+  _fetchAITips();
+}
+
+function closeTipsPanel() {
+  document.getElementById('tips-side').classList.remove('open');
+}
+
+async function _fetchAITips() {
+  const content = document.getElementById('tips-side-content');
+  const raw     = localStorage.getItem('debtfree-v2');
+  if (!raw) return;
+
+  let state;
+  try { state = JSON.parse(raw); } catch(e) { return; }
+
+  content.innerHTML = `
+    <div class="tips-loading">
+      <div class="tips-loading-ring"></div>
+      <p class="tips-loading-text">Analysing your budget…</p>
+    </div>`;
+
+  const prompt = _buildTipsPrompt(state);
+
+  try {
+    const res = await fetch('/.netlify/functions/ai-tips', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 1200,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    if (res.status === 429) {
+      _showError('Too many requests. Please wait a moment and try again.', true);
+      return;
+    }
+    if (!res.ok) {
+      _showError('Something went wrong (error ' + res.status + '). Please try again.', true);
+      return;
+    }
+
+    const data = await res.json();
+    const text = data.content && data.content[0] ? data.content[0].text : '';
+    _renderAITips(text);
+
+  } catch(e) {
+    _showError('Could not reach the AI. Check your connection and try again.', true);
+  }
+}
+
+function _showError(msg, showRetry) {
+  document.getElementById('tips-side-content').innerHTML = `
+    <div class="tips-error-box">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" style="margin-bottom:12px;">
+        <circle cx="18" cy="18" r="16" stroke="#C0535A" stroke-width="1.5"/>
+        <line x1="18" y1="10" x2="18" y2="20" stroke="#C0535A" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="18" cy="25" r="1.5" fill="#C0535A"/>
+      </svg>
+      <p style="font-size:13px;color:var(--danger);font-weight:700;margin-bottom:6px;">Something went wrong</p>
+      <p style="font-size:12px;color:var(--text-off);line-height:1.7;margin-bottom:${showRetry ? '16px' : '0'};">${msg}</p>
+      ${showRetry ? `<button class="tips-connect-btn" onclick="_fetchAITips()">Try Again</button>` : ''}
+    </div>`;
+}
+
+function _buildTipsPrompt(state) {
+  const cur   = state.currency || '$';
+  const inc   = state.income || 0;
+  const items = state.expenseItems || [];
+  const total = items.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+  const left  = inc - total;
+
+  const expList = items
+    .filter(e => parseFloat(e.amount) > 0)
+    .map(e => `  - ${e.name}: ${cur}${parseFloat(e.amount).toLocaleString('en-US', {maximumFractionDigits:0})}`)
+    .join('\n') || '  (none entered yet)';
+
+  return `You are a concise personal finance advisor. Analyse this budget and give 4–5 specific, actionable tips to help the user cut expenses and accelerate debt payoff. Be direct, use their actual numbers.
+
+USER:
+- Name: ${state.name || 'User'}
+- Monthly Income: ${cur}${inc.toLocaleString('en-US', {maximumFractionDigits:0})}
+- Total Debt: ${cur}${(state.totalDebt||0).toLocaleString('en-US', {maximumFractionDigits:0})} across ${state.debtCount||0} account(s)
+- Payoff Method: ${state.method || 'Avalanche'}
+- Monthly Debt Budget: ${cur}${(state.monthlyBudget||0).toLocaleString('en-US', {maximumFractionDigits:0})}
+
+MONTHLY EXPENSES:
+${expList}
+
+TOTAL EXPENSES: ${cur}${total.toLocaleString('en-US', {maximumFractionDigits:0})} (${inc>0?Math.round(total/inc*100):0}% of income)
+REMAINING FOR DEBT: ${cur}${left.toLocaleString('en-US', {maximumFractionDigits:0})}
+
+Respond ONLY with valid JSON — no markdown, no explanation outside the JSON:
+{"tips":[{"priority":"high","title":"Short title max 7 words","text":"2-3 sentences with specific numbers from their data."},...]}`;
+}
+
+function _renderAITips(rawText) {
+  const content = document.getElementById('tips-side-content');
+  let tips = [];
+
+  try {
+    const jsonStr = rawText.replace(/^```json\s*/,'').replace(/\s*```$/,'').trim();
+    const parsed  = JSON.parse(jsonStr);
+    tips = parsed.tips || [];
+  } catch(e) {
+    tips = [{ priority:'medium', title:'Budget Analysis', text: rawText }];
+  }
+
+  const pColor = { high:'var(--danger)', medium:'var(--warn)', low:'var(--success)' };
+  const pLabel = { high:'High Priority',  medium:'Worth Doing',  low:'Nice to Have'  };
+
+  content.innerHTML = `
+    <div class="tips-result-hd">
+      <span class="tips-result-title">AI Recommendations</span>
+      <button class="tips-refresh-btn" onclick="_fetchAITips()" title="Refresh advice">↻</button>
+    </div>
+    ${tips.map(t => `
+      <div class="ai-tip-card" style="border-left:3px solid ${pColor[t.priority]||'var(--gold)'};">
+        <div class="ai-tip-priority" style="color:${pColor[t.priority]||'var(--gold)'};">${pLabel[t.priority]||''}</div>
+        <div class="ai-tip-title">${t.title}</div>
+        <div class="ai-tip-text">${t.text}</div>
+      </div>`).join('')}`;
+}
+
+
+// Returning user — hide the CTA button
+(function() {
+  const hasData = localStorage.getItem('debtfree-v2');
+  if (hasData) {
+    document.getElementById('hero-cta-wrap').style.display = 'none';
+  }
+})();
+</script>
+</body>
+</html>
